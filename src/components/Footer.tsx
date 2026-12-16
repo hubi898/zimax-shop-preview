@@ -70,6 +70,10 @@ function Newsletter({ locale, copy }: { locale: Locale; copy: Copy }) {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1") {
+      setDone(true);
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const response = await fetch("/api/newsletter", {
       method: "POST",
@@ -107,7 +111,7 @@ function Newsletter({ locale, copy }: { locale: Locale; copy: Copy }) {
             <span>{copy.newsletterMarketing}</span>
           </label>
         </form>
-        {done ? <p className="form-ok">{copy.newsletterOk}</p> : null}
+        {done ? <p className="form-ok">{process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" ? copy.previewNotice : copy.newsletterOk}</p> : null}
         {error ? <p className="form-error">{error}</p> : null}
       </div>
     </section>

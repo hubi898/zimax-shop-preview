@@ -92,6 +92,14 @@ Products match `external_id`, then an explicit numeric `id` (keeps the public UR
 
 `resolveImage` in `src/lib/images.ts` is the only place that turns a product into an image URL. A later R2 upload job should set `image_key` and `R2_PUBLIC_BASE_URL`.
 
+## Static preview
+
+`npm run build:static` writes a GitHub Pages export to `out/`. The catalog is read from `data/catalog.json` at build time, so the preview does not need Postgres or the API. `PAGES_BASE_PATH` sets `basePath` and `assetPrefix` (default `/zimax-shop-preview`, the path at `https://hubi898.github.io/zimax-shop-preview/`). The cart stays in the browser. Checkout shows a Serbian and Hungarian notice that this preview cannot take orders.
+
+`.github/workflows/pages.yml` runs that command on a push to `main` and deploys the `out` folder with GitHub Pages. `npm run build` / `heroku-postbuild` is unchanged and still expects `DATABASE_URL`.
+
+Do not commit `.env` files, payment certificates, or gateway secrets. The preview build does not include them.
+
 ## Legal pages
 
 Privacy, terms, personal-data, and withdrawal pages state how this shop sells, delivers, and stores data, including the 14-day withdrawal and the fact that card payment is still a dry run. They are the shop’s working text for this version.

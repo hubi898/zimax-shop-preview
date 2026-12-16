@@ -9,6 +9,11 @@ import { localeOf } from "@/lib/paths";
 
 export const dynamic = "force-dynamic";
 
+export function generateStaticParams() {
+  if (process.env.STATIC_EXPORT !== "1") return [];
+  return [{ locale: "sr" }, { locale: "hu" }];
+}
+
 export default async function LocaleLayout({
   children,
   params,

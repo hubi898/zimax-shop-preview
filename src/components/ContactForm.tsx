@@ -21,6 +21,11 @@ export function ContactForm({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1") {
+      setError("");
+      setDone(true);
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const response = await fetch("/api/contact", {
       method: "POST",
@@ -66,7 +71,7 @@ export function ContactForm({
         <span>{copy.consent}</span>
       </label>
       {error ? <p className="form-error">{error}</p> : null}
-      {done ? <p>{success}</p> : null}
+      {done ? <p>{process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" ? copy.previewNotice : success}</p> : null}
       <button className="btn btn--accent" type="submit">
         {copy.send}
       </button>

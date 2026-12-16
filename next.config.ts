@@ -32,11 +32,44 @@ const htmlPages = [
   "kako-naruciti",
 ];
 
+const staticExport = process.env.STATIC_EXPORT === "1";
+const pagesBase = (process.env.PAGES_BASE_PATH || "/zimax-shop-preview").replace(/\/$/, "") || "/zimax-shop-preview";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
-  async rewrites() {
-    const rules = [
+  env: staticExport
+    ? {
+        STATIC_EXPORT: "1",
+        NEXT_PUBLIC_STATIC_PREVIEW: "1",
+        NEXT_PUBLIC_BASE_PATH: pagesBase,
+      }
+    : {
+        STATIC_EXPORT: "",
+        NEXT_PUBLIC_STATIC_PREVIEW: "",
+        NEXT_PUBLIC_BASE_PATH: "",
+      },
+  ...(staticExport
+    ? {
+        output: "export" as const,
+        basePath: pagesBase,
+        assetPrefix: pagesBase,
+        trailingSlash: true,
+        staticPageGenerationTimeout: 180,
+        experimental: {
+          staticGenerationMaxConcurrency: 4,
+          staticGenerationMinPagesPerWorker: 40,
+        },
+      }
+    : {
+        async rewrites() {
+          return rewriteRules();
+        },
+      }),
+};
+
+function rewriteRules() {
+  const rules = [
       { source: "/hu/:slug/termek/:id", destination: "/hu/:slug/proizvod/:id" },
       { source: "/hu/:slug/termekek/:id", destination: "/hu/:slug/proizvodi/:id" },
       { source: "/hu/termekek/uj", destination: "/hu/proizvodi/novo" },
@@ -52,8 +85,7 @@ const nextConfig: NextConfig = {
     for (const page of htmlPages) {
       rules.push({ source: `/sr/${page}.html`, destination: `/sr/${page}` });
     }
-    return rules;
-  },
-};
+  return rules;
+}
 
 export default nextConfig;

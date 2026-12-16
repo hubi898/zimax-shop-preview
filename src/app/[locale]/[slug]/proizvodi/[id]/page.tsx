@@ -4,6 +4,11 @@ import { categoryChain, getCategory, getFacets, listProducts } from "@/lib/catal
 import { t } from "@/lib/i18n";
 import { categoryPath, localeOf } from "@/lib/paths";
 import { manyParams, numberParam, oneParam, queryRecord } from "@/lib/request";
+import { categoryParams } from "@/lib/static-params";
+
+export function generateStaticParams({ params }: { params: { locale?: string } }) {
+  return categoryParams(params);
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: raw, id } = await params;

@@ -1,3 +1,5 @@
+import { assetSrc } from "@/lib/asset";
+
 export type ImageRef = {
   url?: string | null;
   key?: string | null;
@@ -38,7 +40,8 @@ export function resolveImage(ref: ImageRef, variant: ImageVariant = "list") {
     return `${base}/${key.replace(/^\//, "")}`;
   }
   const url = ref.url || ref.imageUrl || "";
-  if (!url) return "/brand/placeholder.svg";
+  if (!url) return assetSrc("/brand/placeholder.svg");
+  if (url.startsWith("/")) return assetSrc(url);
   if (variant === "detail") return url.replace("-list_", "-medium_");
   return url;
 }

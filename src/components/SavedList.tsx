@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
 import { useShop } from "@/components/ShopProvider";
 import type { Product } from "@/lib/catalog";
 import { formatPrice, messages, type Locale } from "@/lib/i18n";
 import { resolveImage } from "@/lib/images";
 import { productPath } from "@/lib/paths";
+import { previewProductsByIds } from "@/lib/preview-client";
 
 type Copy = { [K in keyof (typeof messages)["sr"]]: string };
 
@@ -18,6 +20,10 @@ export function SavedList({ locale, copy, mode }: { locale: Locale; copy: Copy; 
   useEffect(() => {
     if (!ids.length) {
       setProducts([]);
+      return;
+    }
+    if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1") {
+      setProducts(previewProductsByIds(locale, ids));
       return;
     }
     fetch(`/api/products?locale=${locale}&ids=${ids.join(",")}`)
@@ -36,10 +42,10 @@ export function SavedList({ locale, copy, mode }: { locale: Locale; copy: Copy; 
           <tr>
             {products.map((product) => (
               <th key={product.id}>
-                <a href={productPath(locale, product.slug, product.id)}>
+                <Link href={productPath(locale, product.slug, product.id)}>
                   <img src={resolveImage(product)} alt="" />
                   <div>{product.name}</div>
-                </a>
+                </Link>
               </th>
             ))}
           </tr>

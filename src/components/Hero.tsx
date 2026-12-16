@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icons";
+import { assetSrc } from "@/lib/asset";
 
 const slides = [1, 2, 3, 4, 5];
 
@@ -18,8 +19,8 @@ export function Hero() {
   return (
     <section className="hero" aria-roledescription="carousel">
       <picture>
-        <source media="(max-width: 767px)" srcSet={`/hero/${slide}-m.jpg`} />
-        <img src={`/hero/${slide}.jpg`} alt="" />
+        <source media="(max-width: 767px)" srcSet={assetSrc(`/hero/${slide}-m.jpg`)} />
+        <img src={assetSrc(`/hero/${slide}.jpg`)} alt="" />
       </picture>
       <div className="hero__nav">
         <button type="button" className="hero__arrow" aria-label="Previous" onClick={() => setIndex((current) => (current + slides.length - 1) % slides.length)}>

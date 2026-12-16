@@ -4,6 +4,11 @@ import { getBrand, listProducts } from "@/lib/catalog";
 import { t } from "@/lib/i18n";
 import { brandPath, localeOf } from "@/lib/paths";
 import { numberParam, oneParam, queryRecord } from "@/lib/request";
+import { brandParams } from "@/lib/static-params";
+
+export function generateStaticParams({ params }: { params: { locale?: string } }) {
+  return brandParams(params);
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: raw, id } = await params;

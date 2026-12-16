@@ -2,6 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { t } from "@/lib/i18n";
 import { localeOf, paths, storeKeyFromSlug, stores } from "@/lib/paths";
+import { storeParams } from "@/lib/static-params";
+
+export function generateStaticParams({ params }: { params: { locale?: string } }) {
+  return storeParams(params);
+}
 
 const bodies = {
   sr: {

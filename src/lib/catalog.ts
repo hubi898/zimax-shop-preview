@@ -2,6 +2,11 @@ import { db, one } from "@/lib/db";
 import { fold } from "@/lib/fold";
 import type { Locale } from "@/lib/i18n";
 import { categoryPath, otherLocale, productPath, swapStatic, type StoreKey, storeKeyFromSlug, storePath } from "@/lib/paths";
+import { isStaticExport } from "@/lib/static-mode";
+
+async function staticCatalog() {
+  return import("@/lib/catalog-static");
+}
 
 export type Product = {
   id: number;
@@ -125,6 +130,7 @@ function mapProduct(row: ProductRow): Product {
 }
 
 export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
+  if (isStaticExport) return (await staticCatalog()).getCategoryTree(locale);
   const rows = await db<{
     id: number;
     parent_id: number | null;
@@ -168,6 +174,7 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
 }
 
 export async function getCategory(locale: Locale, id: number) {
+  if (isStaticExport) return (await staticCatalog()).getCategory(locale, id);
   const row = await one<{
     id: number;
     name: string | null;
@@ -197,6 +204,7 @@ export async function getCategory(locale: Locale, id: number) {
 }
 
 export async function categoryChain(locale: Locale, id: number): Promise<Crumb[]> {
+  if (isStaticExport) return (await staticCatalog()).categoryChain(locale, id);
   const rows = await db<{ id: number; name: string | null; slug: string | null }>(
     `WITH RECURSIVE chain AS (
        SELECT c.id, c.parent_id, 0 AS depth FROM categories c WHERE c.id = $1
@@ -232,6 +240,7 @@ export type ListingFilters = {
 };
 
 export async function listProducts(locale: Locale, categoryId: number | null, filters: ListingFilters) {
+  if (isStaticExport) return (await staticCatalog()).listProducts(locale, categoryId, filters);
   const limit = Math.min(Math.max(filters.limit || 15, 1), 150);
   const page = Math.max(filters.page || 1, 1);
   const params: unknown[] = [locale];
@@ -288,6 +297,7 @@ export async function listProducts(locale: Locale, categoryId: number | null, fi
 }
 
 export async function getFacets(locale: Locale, categoryId: number) {
+  if (isStaticExport) return (await staticCatalog()).getFacets(locale, categoryId);
   const bounds = await one<{ min_price: number | null; max_price: number | null }>(
     `WITH RECURSIVE tree AS (
        SELECT id FROM categories WHERE id = $1
@@ -326,6 +336,7 @@ export async function getFacets(locale: Locale, categoryId: number) {
 }
 
 export async function getNewProducts(locale: Locale, limit = 8) {
+  if (isStaticExport) return (await staticCatalog()).getNewProducts(locale, limit);
   const rows = await db<ProductRow>(
     `SELECT ${cardSql(locale)}
      FROM products p
@@ -339,6 +350,7 @@ export async function getNewProducts(locale: Locale, limit = 8) {
 }
 
 export async function getProduct(locale: Locale, id: number) {
+  if (isStaticExport) return (await staticCatalog()).getProduct(locale, id);
   const row = await one<ProductRow>(
     `SELECT ${cardSql(locale)}
      FROM products p
@@ -373,6 +385,7 @@ export async function getProduct(locale: Locale, id: number) {
 }
 
 export async function getSimilar(locale: Locale, productId: number, categoryIds: number[]) {
+  if (isStaticExport) return (await staticCatalog()).getSimilar(locale, productId, categoryIds);
   if (!categoryIds.length) return [];
   const rows = await db<ProductRow>(
     `SELECT ${cardSql(locale)}
@@ -389,6 +402,7 @@ export async function getSimilar(locale: Locale, productId: number, categoryIds:
 }
 
 export async function searchProducts(locale: Locale, query: string, limit = 24) {
+  if (isStaticExport) return (await staticCatalog()).searchProducts(locale, query, limit);
   const folded = `%${fold(query.trim())}%`;
   const raw = `%${query.trim().toLowerCase()}%`;
   const exact = query.trim().toLowerCase();
@@ -405,6 +419,7 @@ export async function searchProducts(locale: Locale, query: string, limit = 24) 
 }
 
 export async function getProductsByIds(locale: Locale, ids: number[]) {
+  if (isStaticExport) return (await staticCatalog()).getProductsByIds(locale, ids);
   if (!ids.length) return [];
   const rows = await db<ProductRow>(
     `SELECT ${cardSql(locale)}
@@ -418,6 +433,7 @@ export async function getProductsByIds(locale: Locale, ids: number[]) {
 }
 
 export async function getBrand(locale: Locale, id: number) {
+  if (isStaticExport) return (await staticCatalog()).getBrand(locale, id);
   const row = await one<{ id: number; name: string; slug: string; other_slug: string | null }>(
     `SELECT b.id,
             COALESCE(t.name, ot.name) AS name,
@@ -434,6 +450,7 @@ export async function getBrand(locale: Locale, id: number) {
 }
 
 export async function alternateHref(pathname: string) {
+  if (isStaticExport) return (await staticCatalog()).alternateHref(pathname);
   const current: Locale = pathname.startsWith("/hu") ? "hu" : "sr";
   const target = otherLocale(current);
   const product = pathname.match(/^\/(?:sr|hu)\/[^/]+\/(?:proizvod|termek)\/(\d+)/);

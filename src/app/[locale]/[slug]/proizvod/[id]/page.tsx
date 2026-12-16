@@ -7,6 +7,11 @@ import { categoryChain, getProduct, getSimilar } from "@/lib/catalog";
 import { formatPrice, t } from "@/lib/i18n";
 import { resolveImage } from "@/lib/images";
 import { brandPath, localeOf, productPath } from "@/lib/paths";
+import { productParams } from "@/lib/static-params";
+
+export function generateStaticParams({ params }: { params: { locale?: string } }) {
+  return productParams(params);
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: raw, id } = await params;

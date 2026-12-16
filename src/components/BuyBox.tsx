@@ -82,7 +82,9 @@ export function BuyBox({ product, locale, copy }: { product: Product; locale: Lo
           <Icon name="compare" size={18} />
         </button>
       </div>
-      {interest ? (
+      {interest && process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" ? (
+        <p className="note">{copy.previewNotice}</p>
+      ) : interest ? (
         <form className="stack" onSubmit={interestSubmit}>
           <input name="name" required placeholder={copy.fullName} />
           <input name="email" type="email" required placeholder={copy.email} />

@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
+    "build:static": "node scripts/export-static.mjs",
     "heroku-postbuild": "next build",
     "start": "node scripts/start.mjs",
     "db:migrate": "node scripts/migrate.mjs",

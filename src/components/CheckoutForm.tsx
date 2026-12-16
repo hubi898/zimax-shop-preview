@@ -1,10 +1,12 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/catalog";
 import { formatPrice, messages, type Locale } from "@/lib/i18n";
 import { paths } from "@/lib/paths";
+import { previewAsProduct, previewProduct } from "@/lib/preview-client";
 import { useShop } from "@/components/ShopProvider";
 
 type Copy = { [K in keyof (typeof messages)["sr"]]: string };
@@ -20,10 +22,24 @@ export function CheckoutForm({
 }) {
   const shop = useShop();
   const router = useRouter();
+  const preview = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1";
   const [error, setError] = useState("");
   const [method, setMethod] = useState<"order_request" | "card">("order_request");
-  const lines = buy
-    ? [{ name: buy.product.name, qty: buy.qty, line: buy.product.priceGross * buy.qty }]
+  const [previewBuy, setPreviewBuy] = useState<{ product: Product; qty: number } | null>(null);
+
+  useEffect(() => {
+    if (!preview) return;
+    const params = new URLSearchParams(window.location.search);
+    const id = Number(params.get("buy"));
+    const qty = Math.max(1, Number(params.get("qty")) || 1);
+    if (!id) return;
+    const product = previewProduct(id);
+    if (product?.orderable) setPreviewBuy({ product: previewAsProduct(product, locale), qty });
+  }, [locale, preview]);
+
+  const chosen = previewBuy || buy;
+  const lines = chosen
+    ? [{ name: chosen.product.name, qty: chosen.qty, line: chosen.product.priceGross * chosen.qty }]
     : shop.cart.items.map((item) => ({ name: item.name, qty: item.qty, line: item.line }));
   const total = lines.reduce((sum, line) => sum + line.line, 0);
 
@@ -59,6 +75,25 @@ export function CheckoutForm({
       return;
     }
     router.push(`${paths.thanks[locale]}?code=${encodeURIComponent(payload.code)}`);
+  }
+
+  if (preview) {
+    return (
+      <div className="stack">
+        {lines.length ? (
+          <ul>
+            {lines.map((line) => (
+              <li key={line.name}>
+                {line.name} × {line.qty} — {formatPrice(line.line)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{copy.cartEmpty}</p>
+        )}
+        <p className="note">{copy.previewNotice}</p>
+      </div>
+    );
   }
 
   if (!lines.length) {
@@ -119,7 +154,7 @@ export function CheckoutForm({
       <label className="check">
         <input name="terms" type="checkbox" required />
         <span>
-          {copy.termsConsent} <a href={paths.terms[locale]}>{copy.terms}</a>
+          {copy.termsConsent} <Link href={paths.terms[locale]}>{copy.terms}</Link>
         </span>
       </label>
       <p className="note">{copy.orderNote}</p>

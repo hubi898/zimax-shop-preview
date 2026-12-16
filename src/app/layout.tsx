@@ -19,7 +19,7 @@ const body = Roboto({
 export const metadata: Metadata = {
   title: { default: "Zimax", template: "%s | Zimax" },
   description: "Zimax – prodavnica kućnih i higijenskih proizvoda.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/favicon.svg` },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

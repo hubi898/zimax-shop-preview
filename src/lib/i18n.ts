@@ -71,6 +71,7 @@ export const messages = {
     orderTitle: "Zahtev za porudžbinu",
     orderNote:
       "Zahtev ide ZIMAX-u na potvrdu. Kartica je proba: stranica izgleda kao korak ka ProCredit / Quipu, ali banka se ne zove i ništa se ne naplaćuje.",
+    previewNotice: "Ovo je pregled sajta. Poručivanje još nije moguće.",
     payByRequest: "Pošalji zahtev",
     payByCard: "Plati karticom (proba)",
     termsConsent: "Prihvatam opšte uslove kupovine.",
@@ -198,6 +199,7 @@ export const messages = {
     orderTitle: "Megrendelési kérelem",
     orderNote:
       "A kérelem a ZIMAX visszaigazolására vár. A kártya próba: az oldal a ProCredit / Quipu lépésére hasonlít, de a bankot nem hívjuk, és nem terhelünk.",
+    previewNotice: "Ez a bolt előnézete. Rendelés még nem lehetséges.",
     payByRequest: "Kérelem küldése",
     payByCard: "Fizetés kártyával (próba)",
     termsConsent: "Elfogadom az általános szerződési feltételeket.",

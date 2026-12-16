@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { useShop } from "@/components/ShopProvider";
+import { assetSrc } from "@/lib/asset";
 import { formatPrice, messages, type Locale } from "@/lib/i18n";
 import { resolveImage } from "@/lib/images";
 import { categoryPath, paths, productPath } from "@/lib/paths";
+import { previewAlternate, searchHits } from "@/lib/preview-client";
 import type { CategoryNode } from "@/lib/catalog";
 import { company } from "@/lib/site";
 
@@ -33,6 +36,8 @@ export function Header({
   alternate: string;
 }) {
   const shop = useShop();
+  const pathname = usePathname();
+  const languageHref = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" ? previewAlternate(pathname || `/${locale}`, locale) : alternate;
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -48,6 +53,10 @@ export function Header({
     const handle = window.setTimeout(async () => {
       if (query.trim().length < 2) {
         setHits([]);
+        return;
+      }
+      if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1") {
+        setHits(searchHits(locale, query.trim()));
         return;
       }
       const response = await fetch(`/api/search?locale=${locale}&q=${encodeURIComponent(query.trim())}`);
@@ -92,7 +101,7 @@ export function Header({
               <button type="button" className="header__text-btn" onClick={() => setLangOpen((open) => !open)}>
                 <Icon name="globe" size={16} /> {copy.localeName} <Icon name="chevron" size={14} />
               </button>
-              <Link href={alternate} className="lang__menu" hrefLang={locale === "sr" ? "hu" : "sr"}>
+              <Link href={languageHref} className="lang__menu" hrefLang={locale === "sr" ? "hu" : "sr"}>
                 {copy.otherLocaleName}
               </Link>
             </div>
@@ -121,7 +130,7 @@ export function Header({
             </Link>
           </nav>
           <Link href={home} className="logo">
-            <img src="/brand/logo.webp" alt="Zimax" width={210} height={46} />
+            <img src={assetSrc("/brand/logo.webp")} alt="Zimax" width={210} height={46} />
           </Link>
           <div className="tools">
             <button type="button" className="icon-btn" aria-label={copy.searchTitle} onClick={() => setSearchOpen(true)}>
@@ -239,7 +248,7 @@ export function Header({
           <button type="button" className="search-modal__close" aria-label={copy.close} onClick={() => setSearchOpen(false)}>
             <Icon name="close" size={28} />
           </button>
-          <form action={paths.search[locale]} className="search-modal__box">
+          <form action={assetSrc(paths.search[locale])} className="search-modal__box">
             <input
               name="q"
               autoFocus

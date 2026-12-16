@@ -67,7 +67,7 @@ export function CartView({ locale, copy }: { locale: Locale; copy: Copy }) {
             <span>{copy.total}</span>
             <strong>{formatPrice(shop.cart.total)}</strong>
           </p>
-          <p className="note">{copy.orderNote}</p>
+          <p className="note">{process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" ? copy.previewNotice : copy.orderNote}</p>
           <Link className="btn btn--accent btn--block" href={paths.checkout[locale]}>
             {copy.checkout}
           </Link>

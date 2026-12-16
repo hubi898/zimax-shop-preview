@@ -5,9 +5,14 @@ import { t, type Locale } from "@/lib/i18n";
 import { localeOf, paths } from "@/lib/paths";
 import { legalBlocks } from "@/content/legal";
 import { company, deliveryTerms } from "@/lib/site";
+import { infoParams } from "@/lib/static-params";
 
 const pages = ["isporuka", "reklamacije", "kako-naruciti", "odustajanje", "zastita-privatnosti", "opsti-uslovi", "upravljanje-licnim-podacima", "katalozi", "galerije", "novosti"] as const;
 type PageSlug = (typeof pages)[number];
+
+export function generateStaticParams({ params }: { params: { locale?: string } }) {
+  return infoParams(pages, params);
+}
 
 function isPage(slug: string): slug is PageSlug {
   return (pages as readonly string[]).includes(slug);

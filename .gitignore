@@ -1,6 +1,7 @@
 node_modules
 .next
 out
+.static-stash
 .env
 .env.local
 *.log

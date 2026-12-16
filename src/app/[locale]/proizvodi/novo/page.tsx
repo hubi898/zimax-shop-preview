@@ -19,7 +19,7 @@ export default async function NewProductsPage({
     onlyNew: true,
     sort: oneParam(search.sort) || "newest",
     page: numberParam(query.page),
-    limit: numberParam(query.limit) || 15,
+    limit: numberParam(query.limit) || (process.env.STATIC_EXPORT === "1" ? 500 : 15),
   });
   return (
     <Listing

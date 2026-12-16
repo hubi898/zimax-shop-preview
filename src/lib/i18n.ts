@@ -128,6 +128,11 @@ export const messages = {
     share: "Podeli",
     inCart: "U korpi",
     perPage: "Po strani",
+    categories: "Kategorije",
+    brandsTitle: "Brendovi",
+    deals: "Sniženja",
+    prevSlide: "Prethodno",
+    nextSlide: "Sledeće",
   },
   hu: {
     localeName: "Magyar",
@@ -256,6 +261,11 @@ export const messages = {
     share: "Megosztás",
     inCart: "A kosárban",
     perPage: "Oldalanként",
+    categories: "Kategóriák",
+    brandsTitle: "Márkák",
+    deals: "Akciók",
+    prevSlide: "Előző",
+    nextSlide: "Következő",
   },
 } as const;
 

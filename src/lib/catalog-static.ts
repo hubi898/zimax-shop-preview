@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { CategoryNode, Crumb, ListingFilters, Product } from "@/lib/catalog";
+import type { BrandLink, CategoryNode, Crumb, HomeRail, ListingFilters, Product } from "@/lib/catalog";
 import { fold } from "@/lib/fold";
 import type { Locale } from "@/lib/i18n";
 import { categoryPath, otherLocale, productPath, storeKeyFromSlug, storePath, swapStatic } from "@/lib/paths";
@@ -298,6 +298,49 @@ export async function getNewProducts(locale: Locale, limit = 8) {
     .sort((a, b) => a.id - b.id)
     .slice(0, limit)
     .map((product) => toProduct(product, locale));
+}
+
+export async function getDealProducts(locale: Locale, limit = 12) {
+  return loadCatalog()
+    .products.filter((product) => product.visible !== false && product.oldPrice && product.oldPrice > product.priceGross)
+    .sort((a, b) => (b.oldPrice || 0) - b.priceGross - ((a.oldPrice || 0) - a.priceGross))
+    .slice(0, limit)
+    .map((product) => toProduct(product, locale));
+}
+
+export async function getHomeRails(locale: Locale, rails = 4, limit = 12): Promise<HomeRail[]> {
+  const tree = await getCategoryTree(locale);
+  return tree
+    .map((node) => ({ node, total: productsInCategory(node.id).length }))
+    .filter((row) => row.total > 0)
+    .sort((a, b) => b.total - a.total || a.node.position - b.node.position)
+    .slice(0, rails)
+    .map(({ node }) => ({
+      id: node.id,
+      name: node.name,
+      slug: node.slug,
+      products: productsInCategory(node.id)
+        .sort((a, b) => Number(b.isNew) - Number(a.isNew) || b.id - a.id)
+        .slice(0, limit)
+        .map((product) => toProduct(product, locale)),
+    }));
+}
+
+export async function getTopBrands(locale: Locale, limit = 16): Promise<BrandLink[]> {
+  const counts = new Map<number, number>();
+  for (const product of loadCatalog().products) {
+    if (product.visible === false || !product.brandId) continue;
+    counts.set(product.brandId, (counts.get(product.brandId) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .flatMap(([id]) => {
+      const brand = loadCatalog().brandById.get(id);
+      const tr = brand ? translation(brand, locale) : null;
+      if (!tr?.name || !tr.slug) return [];
+      return [{ id, name: tr.name, slug: tr.slug }];
+    });
 }
 
 export async function getProduct(locale: Locale, id: number) {

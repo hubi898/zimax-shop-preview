@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CatMark } from "@/components/CatMark";
 import { Icon } from "@/components/Icons";
 import { useShop } from "@/components/ShopProvider";
 import { assetSrc } from "@/lib/asset";
+import type { CategoryNode } from "@/lib/catalog";
+import { company } from "@/lib/site";
 import { formatPrice, messages, type Locale } from "@/lib/i18n";
 import { resolveImage } from "@/lib/images";
 import { categoryPath, paths, productPath } from "@/lib/paths";
 import { previewAlternate, searchHits } from "@/lib/preview-client";
-import type { CategoryNode } from "@/lib/catalog";
-import { company } from "@/lib/site";
 
 type Copy = { [K in keyof (typeof messages)["sr"]]: string };
 
@@ -23,6 +24,56 @@ type SearchHit = {
   imageUrl: string | null;
   imageKey: string | null;
 };
+
+function CatBranch({
+  node,
+  locale,
+  onNavigate,
+}: {
+  node: CategoryNode;
+  locale: Locale;
+  onNavigate: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li>
+      <div className="cat-tree__row">
+        <Link href={categoryPath(locale, node.slug, node.id)} onClick={onNavigate}>
+          {node.name}
+        </Link>
+        {node.children.length > 0 ? (
+          <button type="button" className={open ? "is-open" : ""} aria-expanded={open} aria-label={node.name} onClick={() => setOpen((value) => !value)}>
+            <Icon name="chevron" size={16} />
+          </button>
+        ) : null}
+      </div>
+      {open ? (
+        <ul>
+          {node.children.map((child) => (
+            <CatBranch key={child.id} node={child} locale={locale} onNavigate={onNavigate} />
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+function HitList({ hits, locale, onPick }: { hits: SearchHit[]; locale: Locale; onPick: () => void }) {
+  if (!hits.length) return null;
+  return (
+    <ul className="suggest">
+      {hits.map((hit) => (
+        <li key={hit.id}>
+          <Link href={productPath(locale, hit.slug, hit.id)} onClick={onPick}>
+            <img src={resolveImage(hit)} alt="" />
+            <span>{hit.name}</span>
+            <b>{formatPrice(hit.priceGross)}</b>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function Header({
   locale,
@@ -40,42 +91,107 @@ export function Header({
   const languageHref = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" ? previewAlternate(pathname || `/${locale}`, locale) : alternate;
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocus, setSearchFocus] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [megaRoot, setMegaRoot] = useState<number | null>(categories[0]?.id ?? null);
+  const [compact, setCompact] = useState(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
-  const [expanded, setExpanded] = useState<number | null>(null);
+  const [bump, setBump] = useState(false);
+  const searchRef = useRef<HTMLFormElement>(null);
+  const closeTimer = useRef<number | null>(null);
+  const countRef = useRef(shop.cart.count);
   const home = paths.home[locale];
+  const tree = useMemo(() => categories, [categories]);
+  const activeRoot = tree.find((category) => category.id === megaRoot) || tree[0];
 
   useEffect(() => {
-    if (!searchOpen) return;
+    const onScroll = () => setCompact(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (shop.cart.count > countRef.current) {
+      setBump(true);
+      const timer = window.setTimeout(() => setBump(false), 480);
+      countRef.current = shop.cart.count;
+      return () => window.clearTimeout(timer);
+    }
+    countRef.current = shop.cart.count;
+  }, [shop.cart.count]);
+
+  useEffect(() => {
     const handle = window.setTimeout(async () => {
-      if (query.trim().length < 2) {
+      const term = query.trim();
+      if (term.length < 2) {
         setHits([]);
         return;
       }
       if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1") {
-        setHits(searchHits(locale, query.trim()));
+        setHits(searchHits(locale, term));
         return;
       }
-      const response = await fetch(`/api/search?locale=${locale}&q=${encodeURIComponent(query.trim())}`);
+      const response = await fetch(`/api/search?locale=${locale}&q=${encodeURIComponent(term)}`);
       if (response.ok) setHits(await response.json());
-    }, 220);
+    }, 180);
     return () => window.clearTimeout(handle);
-  }, [query, searchOpen, locale]);
+  }, [query, locale]);
 
   useEffect(() => {
     document.body.classList.toggle("nav-lock", menuOpen || searchOpen || loginOpen);
   }, [menuOpen, searchOpen, loginOpen]);
 
+  useEffect(() => {
+    setMenuOpen(false);
+    setMegaOpen(false);
+    setSearchOpen(false);
+    setSearchFocus(false);
+    setCartOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMegaOpen(false);
+      setMenuOpen(false);
+      setSearchOpen(false);
+      setSearchFocus(false);
+      setCartOpen(false);
+      setLoginOpen(false);
+    }
+    function onPointer(event: MouseEvent) {
+      if (!searchRef.current?.contains(event.target as Node)) setSearchFocus(false);
+    }
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+    };
+  }, []);
+
+  function openMega(id?: number) {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    if (id) setMegaRoot(id);
+    setMegaOpen(true);
+  }
+
+  function scheduleMegaClose() {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setMegaOpen(false), 160);
+  }
+
   const wishCount = shop.wish.length;
   const compareCount = shop.compare.length;
-
-  const tree = useMemo(() => categories, [categories]);
+  const cartBadge = bump ? "badge is-bump" : "badge";
 
   return (
-    <header className="header">
+    <header className={`header ${compact ? "is-compact" : ""}`} onMouseEnter={() => closeTimer.current && window.clearTimeout(closeTimer.current)} onMouseLeave={scheduleMegaClose}>
       <div className="header__top">
         <div className="wrap header__top-inner">
           <ul className="header__contacts">
@@ -111,29 +227,50 @@ export function Header({
       <div className="header__main">
         <div className="wrap header__main-inner">
           <nav className="nav" aria-label="Main">
-            <button type="button" className="nav__link nav__products" onClick={() => setMenuOpen(true)}>
+            <button
+              type="button"
+              className={`nav__link nav__products ${megaOpen ? "is-active" : ""}`}
+              aria-expanded={megaOpen}
+              onClick={() => setMegaOpen((open) => !open)}
+              onMouseEnter={() => openMega()}
+            >
               <Icon name="menu" size={18} /> {copy.products} <Icon name="chevron" size={16} />
             </button>
-            <Link className="nav__link" href={home}>
+            <Link className="nav__link" href={home} onMouseEnter={scheduleMegaClose}>
               {copy.home}
             </Link>
             {locale === "hu" ? (
-              <Link className="nav__link" href={paths.news.hu}>
+              <Link className="nav__link" href={paths.news.hu} onMouseEnter={scheduleMegaClose}>
                 {copy.news}
               </Link>
             ) : null}
-            <Link className="nav__link" href={paths.stores[locale]}>
+            <Link className="nav__link" href={paths.stores[locale]} onMouseEnter={scheduleMegaClose}>
               {copy.stores}
             </Link>
-            <Link className="nav__link" href={paths.contact[locale]}>
+            <Link className="nav__link" href={paths.contact[locale]} onMouseEnter={scheduleMegaClose}>
               {copy.contact}
             </Link>
           </nav>
-          <Link href={home} className="logo">
+          <Link href={home} className="logo" onMouseEnter={scheduleMegaClose}>
             <img src={assetSrc("/brand/logo.webp")} alt="Zimax" width={210} height={46} />
           </Link>
           <div className="tools">
-            <button type="button" className="icon-btn" aria-label={copy.searchTitle} onClick={() => setSearchOpen(true)}>
+            <form ref={searchRef} className="header-search" action={assetSrc(paths.search[locale])} role="search">
+              <span className="header-search__icon">
+                <Icon name="search" size={16} />
+              </span>
+              <input
+                name="q"
+                value={query}
+                placeholder={copy.searchPlaceholder}
+                aria-label={copy.searchTitle}
+                autoComplete="off"
+                onChange={(event) => setQuery(event.target.value)}
+                onFocus={() => setSearchFocus(true)}
+              />
+              {searchFocus ? <HitList hits={hits} locale={locale} onPick={() => setSearchFocus(false)} /> : null}
+            </form>
+            <button type="button" className="icon-btn tool-mobile" aria-label={copy.searchTitle} onClick={() => setSearchOpen(true)}>
               <Icon name="search" />
             </button>
             <Link className="icon-btn tool-desktop" href={paths.compare[locale]} aria-label={copy.compare}>
@@ -147,11 +284,11 @@ export function Header({
             <div className={`cart-anchor ${cartOpen ? "is-open" : ""}`}>
               <button type="button" className="icon-btn tool-desktop" aria-label={copy.cart} onClick={() => setCartOpen((open) => !open)}>
                 <Icon name="cart" />
-                <span className="badge">{shop.cart.count}</span>
+                <span className={cartBadge}>{shop.cart.count}</span>
               </button>
               <Link className="icon-btn tool-mobile" href={paths.cart[locale]} aria-label={copy.cart}>
                 <Icon name="cart" />
-                <span className="badge">{shop.cart.count}</span>
+                <span className={cartBadge}>{shop.cart.count}</span>
               </Link>
               <div className="mini-cart">
                 <div className="mini-cart__head">
@@ -189,7 +326,48 @@ export function Header({
         </div>
       </div>
 
-      <div className={`drawer ${menuOpen ? "is-open" : ""}`}>
+      <div className={`mega ${megaOpen ? "is-open" : ""}`} onMouseEnter={() => openMega()}>
+        <div className="wrap mega__panel">
+          <ul className="mega__roots">
+            {tree.map((category) => (
+              <li key={category.id}>
+                <Link
+                  href={categoryPath(locale, category.slug, category.id)}
+                  className={activeRoot?.id === category.id ? "is-on" : ""}
+                  onMouseEnter={() => setMegaRoot(category.id)}
+                  onFocus={() => openMega(category.id)}
+                  onClick={() => setMegaOpen(false)}
+                >
+                  <CatMark id={category.id} size={20} />
+                  <span>{category.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="mega__subs">
+            {activeRoot?.children.map((child) => (
+              <div key={child.id} className="mega__group">
+                <Link href={categoryPath(locale, child.slug, child.id)} onClick={() => setMegaOpen(false)}>
+                  {child.name}
+                </Link>
+                {child.children.length > 0 ? (
+                  <ul>
+                    {child.children.map((grand) => (
+                      <li key={grand.id}>
+                        <Link href={categoryPath(locale, grand.slug, grand.id)} onClick={() => setMegaOpen(false)}>
+                          {grand.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className={`drawer ${menuOpen ? "is-open" : ""}`} {...(menuOpen ? {} : { inert: true })}>
         <button type="button" className="drawer__backdrop" aria-label={copy.close} onClick={() => setMenuOpen(false)} />
         <div className="drawer__panel">
           <div className="drawer__head">
@@ -198,6 +376,11 @@ export function Header({
               <Icon name="close" />
             </button>
           </div>
+          <form className="drawer__search" action={assetSrc(paths.search[locale])}>
+            <Icon name="search" size={18} />
+            <input name="q" value={query} placeholder={copy.searchPlaceholder} aria-label={copy.searchTitle} onChange={(event) => setQuery(event.target.value)} />
+          </form>
+          <HitList hits={menuOpen ? hits.slice(0, 6) : []} locale={locale} onPick={() => setMenuOpen(false)} />
           <div className="drawer__links">
             <Link href={home} onClick={() => setMenuOpen(false)}>
               {copy.home}
@@ -211,33 +394,7 @@ export function Header({
           </div>
           <ul className="cat-tree">
             {tree.map((category) => (
-              <li key={category.id}>
-                <div className="cat-tree__row">
-                  <Link href={categoryPath(locale, category.slug, category.id)} onClick={() => setMenuOpen(false)}>
-                    {category.name}
-                  </Link>
-                  {category.children.length > 0 ? (
-                    <button
-                      type="button"
-                      aria-label={category.name}
-                      onClick={() => setExpanded((current) => (current === category.id ? null : category.id))}
-                    >
-                      <Icon name="chevron" size={16} />
-                    </button>
-                  ) : null}
-                </div>
-                {expanded === category.id ? (
-                  <ul>
-                    {category.children.map((child) => (
-                      <li key={child.id}>
-                        <Link href={categoryPath(locale, child.slug, child.id)} onClick={() => setMenuOpen(false)}>
-                          {child.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
+              <CatBranch key={category.id} node={category} locale={locale} onNavigate={() => setMenuOpen(false)} />
             ))}
           </ul>
         </div>
@@ -249,24 +406,8 @@ export function Header({
             <Icon name="close" size={28} />
           </button>
           <form action={assetSrc(paths.search[locale])} className="search-modal__box">
-            <input
-              name="q"
-              autoFocus
-              value={query}
-              placeholder={copy.searchPlaceholder}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <ul>
-              {hits.map((hit) => (
-                <li key={hit.id}>
-                  <Link href={productPath(locale, hit.slug, hit.id)} onClick={() => setSearchOpen(false)}>
-                    <img src={resolveImage(hit)} alt="" />
-                    <span>{hit.name}</span>
-                    <b>{formatPrice(hit.priceGross)}</b>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <input name="q" autoFocus value={query} placeholder={copy.searchPlaceholder} onChange={(event) => setQuery(event.target.value)} />
+            <HitList hits={hits} locale={locale} onPick={() => setSearchOpen(false)} />
           </form>
         </div>
       ) : null}
@@ -294,6 +435,24 @@ export function Header({
           </div>
         </div>
       ) : null}
+
+      <nav className="dock" aria-label={copy.products}>
+        <button type="button" onClick={() => setMenuOpen(true)}>
+          <Icon name="menu" size={20} />
+          {copy.products}
+        </button>
+        <button type="button" onClick={() => setSearchOpen(true)}>
+          <Icon name="search" size={20} />
+          {copy.searchTitle}
+        </button>
+        <Link href={paths.cart[locale]}>
+          <span className="dock__cart">
+            <Icon name="cart" size={20} />
+            <span className={cartBadge}>{shop.cart.count}</span>
+          </span>
+          {copy.cart}
+        </Link>
+      </nav>
     </header>
   );
 }

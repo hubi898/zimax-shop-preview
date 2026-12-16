@@ -30,6 +30,15 @@ export type Product = {
   brandId: number | null;
 };
 
+export type HomeRail = {
+  id: number;
+  name: string;
+  slug: string;
+  products: Product[];
+};
+
+export type BrandLink = { id: number; name: string; slug: string };
+
 export type CategoryNode = {
   id: number;
   name: string;
@@ -347,6 +356,66 @@ export async function getNewProducts(locale: Locale, limit = 8) {
     [locale, limit],
   );
   return rows.map(mapProduct);
+}
+
+export async function getDealProducts(locale: Locale, limit = 12) {
+  if (isStaticExport) return (await staticCatalog()).getDealProducts(locale, limit);
+  const rows = await db<ProductRow>(
+    `SELECT ${cardSql(locale)}
+     FROM products p
+     ${cardJoins()}
+     WHERE p.visible AND p.old_price IS NOT NULL AND p.old_price > p.price_gross
+     ORDER BY (p.old_price - p.price_gross) DESC, t.name ASC
+     LIMIT $2`,
+    [locale, limit],
+  );
+  return rows.map(mapProduct);
+}
+
+export async function getHomeRails(locale: Locale, rails = 4, limit = 12): Promise<HomeRail[]> {
+  if (isStaticExport) return (await staticCatalog()).getHomeRails(locale, rails, limit);
+  const roots = await db<{ id: number }>(
+    `WITH RECURSIVE tree AS (
+       SELECT id AS root_id, id FROM categories WHERE parent_id IS NULL
+       UNION ALL
+       SELECT tree.root_id, child.id FROM categories child JOIN tree ON child.parent_id = tree.id
+     )
+     SELECT tree.root_id AS id
+     FROM tree
+     JOIN product_categories pc ON pc.category_id = tree.id
+     JOIN products p ON p.id = pc.product_id AND p.visible
+     GROUP BY tree.root_id
+     ORDER BY COUNT(DISTINCT p.id) DESC
+     LIMIT $1`,
+    [rails],
+  );
+  const result: HomeRail[] = [];
+  for (const root of roots) {
+    const category = await getCategory(locale, Number(root.id));
+    if (!category) continue;
+    const listed = await listProducts(locale, category.id, { limit, sort: "newest", page: 1 });
+    result.push({ id: category.id, name: category.name, slug: category.slug, products: listed.products });
+  }
+  return result;
+}
+
+export async function getTopBrands(locale: Locale, limit = 16): Promise<BrandLink[]> {
+  if (isStaticExport) return (await staticCatalog()).getTopBrands(locale, limit);
+  const rows = await db<{ id: number; name: string; slug: string }>(
+    `SELECT b.id,
+            COALESCE(bt.name, btf.name) AS name,
+            COALESCE(bt.slug, btf.slug) AS slug
+     FROM products p
+     JOIN brands b ON b.id = p.brand_id
+     LEFT JOIN brand_translations bt ON bt.brand_id = b.id AND bt.locale = $1
+     LEFT JOIN brand_translations btf ON btf.brand_id = b.id AND btf.locale = CASE WHEN $1 = 'sr' THEN 'hu' ELSE 'sr' END
+     WHERE p.visible AND COALESCE(bt.name, btf.name) IS NOT NULL AND COALESCE(bt.slug, btf.slug) IS NOT NULL
+     GROUP BY b.id, COALESCE(bt.name, btf.name), COALESCE(bt.slug, btf.slug)
+     ORDER BY COUNT(*) DESC, COALESCE(bt.name, btf.name) ASC
+     LIMIT $2`,
+    [locale, limit],
+  );
+  return rows.map((row) => ({ id: Number(row.id), name: row.name, slug: row.slug }));
 }
 
 export async function getProduct(locale: Locale, id: number) {

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480">
+  <rect width="480" height="480" fill="#f7f7f7"/>
+  <circle cx="168" cy="240" r="54" fill="#f1009d"/>
+  <path d="M146 214h44v18h-26v10h22v16h-22v12h28v18h-46z" fill="#fff"/>
+  <text x="250" y="252" font-family="Arial, sans-serif" font-size="54" font-weight="700" fill="#f1009d">ZIMAX</text>
+</svg>

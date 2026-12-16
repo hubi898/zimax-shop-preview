@@ -18,7 +18,11 @@ const pool = new pg.Pool({
   ssl: local ? undefined : { rejectUnauthorized: false },
 });
 
-const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "db", "migrations", "001_init.sql");
-await pool.query(fs.readFileSync(file, "utf8"));
+const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "db", "migrations");
+const files = fs.readdirSync(dir).filter((name) => name.endsWith(".sql")).sort();
+for (const name of files) {
+  await pool.query(fs.readFileSync(path.join(dir, name), "utf8"));
+  console.log(`Applied ${name}`);
+}
 await pool.end();
 console.log("Database schema is ready.");

@@ -2,7 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/api") || pathname.startsWith("/_next") || pathname.startsWith("/brand") || pathname.startsWith("/hero")) {
+  if (
+    pathname.startsWith("/api") ||
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/brand") ||
+    pathname.startsWith("/hero") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/placanje")
+  ) {
     return NextResponse.next();
   }
   const segment = pathname.split("/").filter(Boolean)[0];

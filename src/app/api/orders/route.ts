@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { CART_COOKIE, loadCart } from "@/lib/cart";
 import { db, one } from "@/lib/db";
 import { localeOf } from "@/lib/paths";
+import { startCardPayment } from "@/lib/payments/sessions";
 
 function clean(value: unknown, max = 240) {
   return String(value || "").trim().slice(0, max);
@@ -16,7 +17,8 @@ export async function POST(request: Request) {
   const city = clean(body?.city, 80);
   const address = clean(body?.address, 240);
   const note = clean(body?.note, 1000);
-  if (!name || !email.includes("@") || !phone || !city || !address || !body?.consent) {
+  const card = body?.paymentMethod === "card";
+  if (!name || !email.includes("@") || !phone || !city || !address || !body?.consent || !body?.terms) {
     return Response.json({ error: "invalid" }, { status: 400 });
   }
 
@@ -47,10 +49,10 @@ export async function POST(request: Request) {
 
   const total = Math.round(lines.reduce((sum, line) => sum + line.price * line.qty, 0) * 100) / 100;
   const inserted = await one<{ id: number }>(
-    `INSERT INTO orders (public_code, status, locale, customer_name, email, phone, city, address, note, consent, total_gross, payment_method)
-     VALUES ('pending', 'requested', $1, $2, $3, $4, $5, $6, $7, true, $8, 'order_request')
+    `INSERT INTO orders (public_code, status, locale, customer_name, email, phone, city, address, note, consent, terms_accepted, total_gross, payment_method)
+     VALUES ('pending', 'requested', $1, $2, $3, $4, $5, $6, $7, true, true, $8, $9)
      RETURNING id`,
-    [locale, name, email, phone, city, address, note, total],
+    [locale, name, email, phone, city, address, note, total, card ? "card" : "order_request"],
   );
   if (!inserted) return Response.json({ error: "failed" }, { status: 500 });
   const code = `ZM-${new Date().getFullYear()}-${String(inserted.id).padStart(6, "0")}`;
@@ -62,5 +64,9 @@ export async function POST(request: Request) {
     );
   }
   if (!body?.buy && cartId) await db(`DELETE FROM cart_items WHERE cart_id = $1`, [cartId]);
+  if (card) {
+    const payment = await startCardPayment({ id: inserted.id, code, total, locale });
+    return Response.json({ ok: true, code, id: inserted.id, redirectUrl: payment.redirectUrl });
+  }
   return Response.json({ ok: true, code, id: inserted.id });
 }

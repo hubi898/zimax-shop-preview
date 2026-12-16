@@ -47,7 +47,15 @@ Serbian keeps the current paths, for example `/sr/<slug>/proizvod/<id>` and `/sr
 
 ## Orders and payments
 
-Checkout creates an order with status `requested` and payment method `order_request`. Card payment through ProCredit / Quipu (hosted page, mTLS) is not wired up and must not be treated as live. Quick buy (`?buy=<id>&qty=`) orders that one product. A normal checkout orders the cart and then clears it.
+Checkout accepts an order request, or a card attempt. The card path builds a ProCredit / Quipu hosted-page payload (merchant, terminal, order, amount in paras, currency `941`, return URL, HMAC) and then opens `/placanje/<token>` on this shop. That page is a dry run: it does not open an mTLS socket, does not post the card number, and does not charge anything. A number ending in `0002` is a simulated decline. Any other number is a simulated approval.
+
+`openGatewayConnection()` throws before a live call. `QUIPU_GATEWAY_URL`, merchant id, terminal id, signature secret, and the mTLS certificate paths are read only so they can be filled in later. Leave `PAYMENTS` on the dry run.
+
+Quick buy (`?buy=<id>&qty=`) orders that one product. A normal checkout orders the cart and then clears it.
+
+## Owner admin
+
+`/admin` lists orders, payment attempts, contact messages, and newsletter signups. Set `ADMIN_PASSWORD` or the login stays off (HTTP 503). The session cookie is `zimax_admin`.
 
 ## ERP sync
 
@@ -84,6 +92,10 @@ Products match `external_id`, then an explicit numeric `id` (keeps the public UR
 
 `resolveImage` in `src/lib/images.ts` is the only place that turns a product into an image URL. A later R2 upload job should set `image_key` and `R2_PUBLIC_BASE_URL`.
 
+## Legal pages
+
+Privacy, terms, personal-data, and withdrawal pages state how this shop sells, delivers, and stores data, including the 14-day withdrawal and the fact that card payment is still a dry run. They are the shop’s working text for this version.
+
 ## Out of scope
 
-Admin, courier booking, fiscalization, and the full legal texts. Privacy, terms, personal-data, and withdrawal pages say that the official text is not part of this version. Delivery facts that are already published (GLS, 400 RSD, free over 6000 RSD, 2–5 working days) are kept, and the payment step is described as an order request.
+Courier booking and fiscalization. Live card charging stays off until ProCredit issues the merchant credentials and this dry run is replaced with a real hosted-page redirect.

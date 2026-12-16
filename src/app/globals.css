@@ -174,6 +174,7 @@ h1, h2, h3 { color: var(--ink); }
 .check input { margin-top: 3px; accent-color: var(--accent); }
 .form-ok { color: #fff; }
 .form-error { color: #ffb4dc; }
+.stack .form-error, .pay .form-error, .admin .form-error { color: #9d005f; }
 
 .footer { background: #181615; color: #c3c3c3; border-top: 1px solid rgba(255,255,255,.12); }
 .footer__grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 20px; padding: 34px 0 10px; }
@@ -274,6 +275,32 @@ h1, h2, h3 { color: var(--ink); }
 .split { display: grid; grid-template-columns: .8fr 1.2fr; gap: 32px; }
 .prose { color: var(--ink); }
 .prose h1 { font-family: var(--font-display), sans-serif; font-weight: 400; font-size: 48px; text-transform: uppercase; margin-bottom: 8px; }
+.prose h2 { font-family: var(--font-display), sans-serif; font-weight: 400; font-size: 28px; letter-spacing: .04em; text-transform: uppercase; margin: 22px 0 8px; }
+.pay-choice { border: 1px solid #eee; padding: 12px 14px; margin: 12px 0; }
+.pay-choice legend { padding: 0 6px; color: var(--ink); font-family: var(--font-display), sans-serif; letter-spacing: .04em; }
+.pay { min-height: 100vh; background: #f6f6f6; color: #181615; }
+.pay__top { display: flex; justify-content: space-between; align-items: center; background: #141414; color: #fff; padding: 16px 22px; }
+.pay__banner { background: #fff4cc; color: #3a2e00; margin: 0; padding: 14px 22px; }
+.pay__card { width: min(460px, calc(100% - 32px)); margin: 28px auto; background: #fff; padding: 22px; }
+.pay__amount { font-family: var(--font-display), sans-serif; font-size: 42px; color: var(--accent); margin: 8px 0 16px; }
+.pay__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pay label { display: grid; gap: 6px; margin: 10px 0; font-size: 14px; color: #666; }
+.pay input { border: 1px solid #ddd; padding: 12px; color: #181615; }
+.admin { min-height: 100vh; background: #f7f7f7; color: #181615; }
+.admin__bar { display: flex; justify-content: space-between; gap: 16px; align-items: center; background: #181615; color: #fff; padding: 14px 22px; flex-wrap: wrap; }
+.admin__bar nav { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.admin__bar a, .admin-link { color: #fff; background: none; border: 0; padding: 0; font: inherit; }
+.admin__body, .admin-login { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 24px 0 48px; }
+.admin h1, .admin h2 { font-family: var(--font-display), sans-serif; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
+.admin-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.admin-stats a { background: #fff; padding: 16px; color: #181615; display: grid; }
+.admin-stats b { font-family: var(--font-display), sans-serif; font-size: 36px; font-weight: 400; }
+.admin-table { width: 100%; border-collapse: collapse; background: #fff; }
+.admin-table a { color: var(--accent); }
+.admin-table th, .admin-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #eee; color: #181615; }
+.admin-card { background: #fff; padding: 14px 16px; margin: 0 0 12px; }
+.admin-status { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+.admin-status select { height: 44px; padding: 0 8px; }
 .prose ol { padding-left: 18px; }
 .stack textarea { min-height: 140px; resize: vertical; }
 .article-list { display: grid; gap: 14px; }
@@ -305,6 +332,8 @@ h1, h2, h3 { color: var(--ink); }
   .footer__bottom { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .footer__bottom a:last-child { justify-self: center; }
   .hero__nav { left: 8px; bottom: 12px; }
+  .admin-stats { grid-template-columns: 1fr 1fr; }
+  .admin__body { overflow-x: auto; }
 }
 
 @media (min-width: 641px) and (max-width: 1100px) {

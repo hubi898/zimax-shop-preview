@@ -11,8 +11,12 @@ export default async function ThanksPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = localeOf((await params).locale);
-  const code = oneParam((await searchParams).code) || "";
+  const search = await searchParams;
+  const code = oneParam(search.code) || "";
+  const payment = oneParam(search.payment) || "";
   const copy = t(locale);
+  const paymentLine =
+    payment === "approved" ? copy.paymentApproved : payment === "declined" ? copy.paymentDeclined : payment === "cancelled" ? copy.paymentCancelled : "";
   return (
     <div className="wrap page-block prose">
       <h1>{copy.orderSuccess}</h1>
@@ -21,7 +25,7 @@ export default async function ThanksPage({
           {copy.orderCode}: <strong>{code}</strong>
         </p>
       ) : null}
-      <p>{copy.orderNote}</p>
+      {paymentLine ? <p>{paymentLine}</p> : <p>{copy.orderNote}</p>}
       <Link className="btn btn--accent" href={paths.home[locale]}>
         {copy.backHome}
       </Link>

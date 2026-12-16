@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ContactForm } from "@/components/ContactForm";
 import { t, type Locale } from "@/lib/i18n";
 import { localeOf, paths } from "@/lib/paths";
+import { legalBlocks } from "@/content/legal";
 import { company, deliveryTerms } from "@/lib/site";
 
 const pages = ["isporuka", "reklamacije", "kako-naruciti", "odustajanje", "zastita-privatnosti", "opsti-uslovi", "upravljanje-licnim-podacima", "katalozi", "galerije", "novosti"] as const;
@@ -58,10 +59,14 @@ export default async function InfoPage({ params }: { params: Promise<{ locale: s
           <ContactForm locale={locale} copy={copy} kind="complaint" success={copy.complaintOk} />
         </>
       ) : null}
-      {slug === "odustajanje" ? <p>{copy.withdrawalLead}</p> : null}
-      {slug === "zastita-privatnosti" || slug === "opsti-uslovi" || slug === "upravljanje-licnim-podacima" ? (
-        <p>{copy.legalLead}</p>
-      ) : null}
+      {legalBlocks(slug, locale)?.map((block) => (
+        <section key={block.heading}>
+          <h2>{block.heading}</h2>
+          {block.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </section>
+      ))}
       {slug === "katalozi" ? <p>{copy.catalogsLead}</p> : null}
       {slug === "galerije" ? <p>{copy.galleriesLead}</p> : null}
       {slug === "novosti" ? (
@@ -91,7 +96,7 @@ function Delivery({ locale }: { locale: Locale }) {
           A házhoz szállítást a GLS futár végzi, {deliveryTerms.fee} RSD. {deliveryTerms.freeFrom} RSD felett a szállítás díjtalan, a nagy és nehéz csomagok kivételével (például 10 kg kutyatáp vagy 8 kg mosószer).
         </p>
         <p>A kiszállítás {deliveryTerms.days} munkanap.</p>
-        <p>A bankkártyás fizetés (ProCredit / Quipu) még nincs bekapcsolva. A rendelés kérelemként indul.</p>
+        <p>A bankkártya a ProCredit / Quipu hosted oldalára készül. Most próba fut: a bankot nem hívjuk, és nem terhelünk. Kérelem kártya nélkül is küldhető.</p>
       </>
     );
   }
@@ -101,7 +106,7 @@ function Delivery({ locale }: { locale: Locale }) {
         Dostava na kućnu adresu ide kurirskom službom GLS i košta {deliveryTerms.fee} RSD. Za porudžbine preko {deliveryTerms.freeFrom} RSD dostava je besplatna, osim za velike i teške pakete (na primer hrana za pse od 10 kg ili deterdžent od 8 kg).
       </p>
       <p>Rok isporuke je {deliveryTerms.days} radnih dana.</p>
-      <p>Kartično plaćanje preko ProCredit / Quipu još nije uključeno. Porudžbina se šalje kao zahtev.</p>
+      <p>Kartično plaćanje ide ka hosted stranici ProCredit / Quipu. Sada radi proba: banka se ne zove i ništa se ne naplaćuje. Zahtev se i dalje može poslati bez kartice.</p>
     </>
   );
 }
@@ -115,7 +120,7 @@ function HowTo({ locale }: { locale: Locale }) {
           "A kosárban ellenőrizze a tételeket, és lépjen tovább a megrendelési kérelemhez.",
           "Adja meg a nevet, a telefonszámot, az emailt és a szállítási címet. Fiók nem szükséges.",
           `A szállítás: GLS, házhoz ${deliveryTerms.fee} RSD. ${deliveryTerms.freeFrom} RSD felett díjtalan, a nagy csomagok kivételével.`,
-          "A bankkártyás fizetés később a ProCredit / Quipu fizetőoldalán lesz. Most a rendelés kérelmet küld.",
+          "Fizetés: kérelem kártya nélkül, vagy kártyás próba. A próba nem hívja a ProCredit / Quipu bankot és nem terhel.",
           "A kérelmet a ZIMAX visszaigazolja. A kiszállítás 2–5 munkanap.",
         ]
       : [
@@ -124,7 +129,7 @@ function HowTo({ locale }: { locale: Locale }) {
           "U korpi proverite stavke i nastavite na zahtev za porudžbinu.",
           "Unesite ime, telefon, email i adresu. Nalog nije potreban.",
           `Dostava: kurirska služba GLS, na adresu ${deliveryTerms.fee} RSD. Preko ${deliveryTerms.freeFrom} RSD dostava je besplatna, osim za velike i teške pakete.`,
-          "Kartično plaćanje kasnije ide preko ProCredit / Quipu stranice banke. Sada se šalje zahtev za porudžbinu.",
+          "Plaćanje: zahtev bez kartice, ili kartica u probi. Proba ne zove ProCredit / Quipu i ne naplaćuje.",
           "ZIMAX potvrđuje zahtev. Rok isporuke je 2 do 5 radnih dana.",
         ];
   return (

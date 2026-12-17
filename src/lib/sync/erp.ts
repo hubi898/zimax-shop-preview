@@ -7,6 +7,7 @@ export type ErpName = { name: string; slug?: string; description?: string };
 export type ErpCategoryInput = {
   externalId: string;
   parentExternalId?: string | null;
+  imageUrl?: string | null;
   names: Partial<Record<Locale, ErpName>>;
 };
 
@@ -72,6 +73,9 @@ export async function upsertErpCatalog(payload: ErpCatalogPayload) {
         ]);
       }
       categoryIds.set(category.externalId, id);
+      if (category.imageUrl) {
+        await client.query(`UPDATE categories SET image_url = $2 WHERE id = $1`, [id, category.imageUrl]);
+      }
       for (const locale of ["sr", "hu"] as const) {
         const text = category.names[locale];
         if (!text?.name) continue;

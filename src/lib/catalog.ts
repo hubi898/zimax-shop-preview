@@ -45,8 +45,27 @@ export type CategoryNode = {
   slug: string;
   parentId: number | null;
   position: number;
+  imageUrl: string | null;
+  rootId: number;
   children: CategoryNode[];
 };
+
+export function findCategory(nodes: CategoryNode[], id: number): CategoryNode | null {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const found = findCategory(node.children, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function stampCategoryRoots(list: CategoryNode[], rootId?: number) {
+  for (const node of list) {
+    const root = rootId ?? node.id;
+    node.rootId = root;
+    stampCategoryRoots(node.children, root);
+  }
+}
 
 export type Crumb = { href?: string; label: string };
 
@@ -144,10 +163,11 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
     id: number;
     parent_id: number | null;
     position: number;
+    image_url: string | null;
     name: string | null;
     slug: string | null;
   }>(
-    `SELECT c.id, c.parent_id, c.position,
+    `SELECT c.id, c.parent_id, c.position, c.image_url,
             COALESCE(t.name, tf.name) AS name,
             COALESCE(t.slug, tf.slug) AS slug
      FROM categories c
@@ -165,6 +185,8 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
       slug: row.slug,
       parentId: row.parent_id ? Number(row.parent_id) : null,
       position: Number(row.position),
+      imageUrl: row.image_url,
+      rootId: Number(row.id),
       children: [],
     });
   }
@@ -179,6 +201,7 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
     list.forEach((node) => sortNodes(node.children));
   };
   sortNodes(roots);
+  stampCategoryRoots(roots);
   return roots;
 }
 

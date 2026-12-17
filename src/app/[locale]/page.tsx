@@ -2,12 +2,13 @@ import Link from "next/link";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CategoryTiles } from "@/components/CategoryTiles";
 import { Hero } from "@/components/Hero";
-import { Icon } from "@/components/Icons";
 import { ProductCarousel } from "@/components/ProductCarousel";
 import { Reveal } from "@/components/Reveal";
+import { storeProfiles } from "@/content/stores";
+import { assetSrc } from "@/lib/asset";
 import { getCategoryTree, getDealProducts, getHomeRails, getNewProducts, getTopBrands } from "@/lib/catalog";
 import { t } from "@/lib/i18n";
-import { categoryPath, localeOf, paths, storePath, stores } from "@/lib/paths";
+import { categoryPath, localeOf, paths, storePath, type StoreKey } from "@/lib/paths";
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = localeOf((await params).locale);
@@ -19,7 +20,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     getTopBrands(locale, 16),
     getCategoryTree(locale),
   ]);
-  const storeKeys = ["kanjiza", "ada", "senta"] as const;
+  const storeKeys: StoreKey[] = ["ada", "kanjiza", "senta"];
 
   return (
     <>
@@ -52,15 +53,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <Reveal>
         <section>
           <div className="stores-head">
-            <Icon name="bag" size={42} />
             <h2>{copy.storesTitle}</h2>
             <p>{copy.storesSubtitle}</p>
           </div>
           <div className="wrap stores-grid">
             {storeKeys.map((key) => (
               <Link key={key} className="store-card" href={storePath(locale, key)}>
-                <Icon name="bag" size={28} />
-                <strong>{locale === "hu" ? stores[key].huName : stores[key].srName}</strong>
+                <img src={assetSrc(storeProfiles[key].card)} alt={storeProfiles[key][locale].title} />
               </Link>
             ))}
           </div>

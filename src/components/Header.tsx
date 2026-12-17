@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CatMark } from "@/components/CatMark";
+import { CategoryThumb } from "@/components/CatMark";
 import { Icon } from "@/components/Icons";
 import { useShop } from "@/components/ShopProvider";
 import { assetSrc } from "@/lib/asset";
@@ -39,7 +39,8 @@ function CatBranch({
     <li>
       <div className="cat-tree__row">
         <Link href={categoryPath(locale, node.slug, node.id)} onClick={onNavigate}>
-          {node.name}
+          <CategoryThumb category={node} size={22} />
+          <span>{node.name}</span>
         </Link>
         {node.children.length > 0 ? (
           <button type="button" className={open ? "is-open" : ""} aria-expanded={open} aria-label={node.name} onClick={() => setOpen((value) => !value)}>
@@ -338,7 +339,7 @@ export function Header({
                   onFocus={() => openMega(category.id)}
                   onClick={() => setMegaOpen(false)}
                 >
-                  <CatMark id={category.id} size={20} />
+                  <CategoryThumb category={category} size={22} />
                   <span>{category.name}</span>
                 </Link>
               </li>
@@ -348,14 +349,16 @@ export function Header({
             {activeRoot?.children.map((child) => (
               <div key={child.id} className="mega__group">
                 <Link href={categoryPath(locale, child.slug, child.id)} onClick={() => setMegaOpen(false)}>
-                  {child.name}
+                  <CategoryThumb category={child} size={36} />
+                  <span>{child.name}</span>
                 </Link>
                 {child.children.length > 0 ? (
                   <ul>
                     {child.children.map((grand) => (
                       <li key={grand.id}>
                         <Link href={categoryPath(locale, grand.slug, grand.id)} onClick={() => setMegaOpen(false)}>
-                          {grand.name}
+                          <CategoryThumb category={grand} size={18} />
+                          <span>{grand.name}</span>
                         </Link>
                       </li>
                     ))}

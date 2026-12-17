@@ -1,3 +1,5 @@
+import type { CategoryNode } from "@/lib/catalog";
+import { resolveImage } from "@/lib/images";
 import {
   Baby,
   Brush,
@@ -33,4 +35,17 @@ const departments: Record<number, LucideIcon> = {
 export function CatMark({ id, size = 28 }: { id: number; size?: number }) {
   const Glyph = departments[id] || LayoutGrid;
   return <Glyph size={size} strokeWidth={strokeWidth} aria-hidden />;
+}
+
+export function CategoryThumb({
+  category,
+  size = 28,
+}: {
+  category: Pick<CategoryNode, "id" | "rootId" | "imageUrl">;
+  size?: number;
+}) {
+  if (category.imageUrl) {
+    return <img src={resolveImage({ imageUrl: category.imageUrl })} alt="" />;
+  }
+  return <CatMark id={category.rootId || category.id} size={size} />;
 }

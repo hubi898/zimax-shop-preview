@@ -133,6 +133,7 @@ export const messages = {
     deals: "Sniženja",
     prevSlide: "Prethodno",
     nextSlide: "Sledeće",
+    openMap: "Prikaži na mapi",
   },
   hu: {
     localeName: "Magyar",
@@ -266,6 +267,7 @@ export const messages = {
     deals: "Akciók",
     prevSlide: "Előző",
     nextSlide: "Következő",
+    openMap: "Megnyitás a térképen",
   },
 } as const;
 

@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { Icon } from "@/components/Icons";
+import { storeProfiles } from "@/content/stores";
+import { assetSrc } from "@/lib/asset";
 import { messages, type Locale } from "@/lib/i18n";
-import { paths } from "@/lib/paths";
+import { paths, storePath, type StoreKey } from "@/lib/paths";
 import { company, countryName } from "@/lib/site";
+
+const storeKeys: StoreKey[] = ["kanjiza", "senta", "ada"];
 
 type Copy = { [K in keyof (typeof messages)["sr"]]: string };
 
@@ -27,6 +31,14 @@ export function Footer({ locale, copy }: { locale: Locale; copy: Copy }) {
               {company.phoneDisplay}
             </a>
             <a href={`mailto:${company.email}`}>{company.email}</a>
+            <p className="footer__stores">
+              <Link href={paths.stores[locale]}>{copy.stores}</Link>
+              {storeKeys.map((key) => (
+                <Link key={key} href={storePath(locale, key)}>
+                  {storeProfiles[key][locale].title}
+                </Link>
+              ))}
+            </p>
             <p>
               {copy.pib}: {company.pib}
               <br />
@@ -51,7 +63,13 @@ export function Footer({ locale, copy }: { locale: Locale; copy: Copy }) {
           </div>
         </div>
         <div className="wrap footer__bottom">
-          <span>Copyright © {new Date().getFullYear()} Zimax</span>
+          <div className="footer__copy">
+            <span>Copyright © {new Date().getFullYear()} Zimax</span>
+            <a className="credit" href="https://hubai-dvision.com" target="_blank" rel="noopener noreferrer">
+              <img src={assetSrc("/hubai-logo-mark.svg")} alt="" width={22} height={22} />
+              made by HubAI.D-vision
+            </a>
+          </div>
           <a href={company.facebook} aria-label="Facebook" target="_blank" rel="noreferrer">
             <Icon name="facebook" size={18} />
           </a>

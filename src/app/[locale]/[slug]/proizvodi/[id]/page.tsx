@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
+import { SubcategoryTiles } from "@/components/CategoryTiles";
 import { Listing } from "@/components/Listing";
-import { categoryChain, getCategory, getFacets, listProducts } from "@/lib/catalog";
+import { categoryChain, findCategory, getCategory, getCategoryTree, getFacets, listProducts } from "@/lib/catalog";
 import { t } from "@/lib/i18n";
 import { categoryPath, localeOf } from "@/lib/paths";
 import { manyParams, numberParam, oneParam, queryRecord } from "@/lib/request";
@@ -44,6 +45,7 @@ export default async function CategoryPage({
   const copy = t(locale);
   const chain = await categoryChain(locale, category.id);
   const crumbs = chain.map((crumb, index) => (index === chain.length - 1 ? { label: crumb.label } : crumb));
+  const branch = findCategory(await getCategoryTree(locale), category.id);
 
   return (
     <Listing
@@ -59,6 +61,7 @@ export default async function CategoryPage({
       query={query}
       facets={facets}
       empty={copy.emptyListing}
+      intro={<SubcategoryTiles categories={branch?.children || []} locale={locale} />}
     />
   );
 }

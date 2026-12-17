@@ -30,6 +30,7 @@ type RawCategory = {
   id: number;
   parent_id: number | null;
   position: number;
+  imageUrl?: string | null;
   translations: { sr?: Translation; hu?: Translation };
 };
 
@@ -194,6 +195,8 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
       slug: tr.slug,
       parentId: category.parent_id ? Number(category.parent_id) : null,
       position: Number(category.position) || 0,
+      imageUrl: category.imageUrl || null,
+      rootId: category.id,
       children: [],
     });
   }
@@ -208,6 +211,14 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
     list.forEach((node) => sortNodes(node.children));
   };
   sortNodes(roots);
+  const stamp = (list: CategoryNode[], rootId?: number) => {
+    for (const node of list) {
+      const root = rootId ?? node.id;
+      node.rootId = root;
+      stamp(node.children, root);
+    }
+  };
+  stamp(roots);
   return roots;
 }
 

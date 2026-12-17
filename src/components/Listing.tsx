@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ProductGrid } from "@/components/ProductCard";
 import { Toolbar } from "@/components/Toolbar";
 import type { Product } from "@/lib/catalog";
@@ -26,6 +27,7 @@ export function Listing({
   query,
   facets,
   empty,
+  intro,
 }: {
   locale: Locale;
   copy: Copy;
@@ -39,6 +41,7 @@ export function Listing({
   query: Record<string, string>;
   facets?: Facets | null;
   empty: string;
+  intro?: ReactNode;
 }) {
   const selected = new Set((query.brands || "").split(",").filter(Boolean));
   return (
@@ -53,6 +56,7 @@ export function Listing({
         ))}
       </nav>
       <h1 className="page-title">{title}</h1>
+      {intro}
       <div className={facets ? "catalog" : "catalog catalog--plain"}>
         {facets ? (
           <>

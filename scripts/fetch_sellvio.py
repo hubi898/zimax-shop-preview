@@ -8,12 +8,16 @@ Category menus supply the storefront tree. No credentials are used.
 from __future__ import annotations
 
 import http.cookiejar
+import io
 import json
 import re
+import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+
+from PIL import Image
 
 from bs4 import BeautifulSoup
 
@@ -224,6 +228,105 @@ def fetch_menu(locale: str) -> list[dict]:
     return items
 
 
+CATEGORY_ID = re.compile(r"/(?:proizvodi|termekek)/(\d+)/?$")
+IMAGE_DIR = ROOT / "public" / "categories"
+
+
+def best_category_image(anchor) -> str:
+    candidates: list[str] = []
+    source = anchor.find("source")
+    if source is not None:
+        candidates.append(source.get("data-srcset") or "")
+        candidates.append(source.get("srcset") or "")
+    image = anchor.find("img")
+    if image is not None:
+        candidates.append(image.get("data-src") or "")
+        candidates.append(image.get("data-srcset") or "")
+        candidates.append(image.get("src") or "")
+    for raw in candidates:
+        url = raw.split(",")[0].strip().split(" ")[0]
+        if "webshop_categories" not in url or "blank.png" in url:
+            continue
+        if "_jpg.png" in url or "_jpg.jpg" in url:
+            return url.replace("_jpg.png", "_webp.webp").replace("_jpg.jpg", "_webp.webp")
+        return url
+    return ""
+
+
+def images_in_html(html: str) -> dict[int, str]:
+    soup = BeautifulSoup(html, "lxml")
+    found: dict[int, str] = {}
+    for anchor in soup.find_all("a", href=True):
+        match = CATEGORY_ID.search(anchor["href"].split("?")[0].rstrip("/"))
+        if not match:
+            continue
+        url = best_category_image(anchor)
+        if url:
+            found[int(match.group(1))] = url
+    return found
+
+
+def save_category_thumb(category_id: int, url: str) -> str:
+    candidates = [url]
+    if "_webp.webp" in url:
+        candidates.append(url.replace("_webp.webp", "_jpg.png"))
+        candidates.append(url.replace("_webp.webp", "_jpg.jpg"))
+    data = b""
+    for candidate in candidates:
+        try:
+            data = fetch_bytes(candidate, headers={"Accept": "image/avif,image/webp,image/*,*/*"})
+        except Exception:
+            data = b""
+        if len(data) > 400:
+            break
+    if len(data) < 400:
+        return ""
+    image = Image.open(io.BytesIO(data))
+    image.thumbnail((480, 480), Image.Resampling.LANCZOS)
+    if image.mode not in {"RGB", "RGBA"}:
+        image = image.convert("RGBA")
+    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    dest = IMAGE_DIR / f"{category_id}.webp"
+    image.save(dest, format="WEBP", quality=72, method=4)
+    return f"/categories/{category_id}.webp"
+
+
+def attach_category_images(categories: dict[int, dict]) -> int:
+    pages = ["https://zimax.rs/sr"]
+    for category in categories.values():
+        translation = category.get("translations", {}).get("sr") or next(iter(category.get("translations", {}).values()), None)
+        if not translation or not translation.get("slug"):
+            continue
+        pages.append(f"https://zimax.rs/sr/{translation['slug']}/proizvodi/{category['id']}")
+
+    remote: dict[int, str] = {}
+
+    def load(url: str) -> dict[int, str]:
+        try:
+            return images_in_html(fetch_bytes(url).decode("utf-8", "replace"))
+        except Exception as exc:  # noqa: BLE001
+            print(f"category page failed {url} ({exc})", flush=True)
+            return {}
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for found in pool.map(load, pages):
+            remote.update(found)
+
+    saved = 0
+    for category_id, url in sorted(remote.items()):
+        record = categories.get(category_id)
+        if record is None:
+            continue
+        local = save_category_thumb(category_id, url)
+        if not local:
+            record["imageUrl"] = url
+            continue
+        record["imageUrl"] = local
+        saved += 1
+    print(f"category images saved {saved} of {len(categories)} (remote hits {len(remote)})", flush=True)
+    return saved
+
+
 def empty_category(category_id: int) -> dict:
     return {
         "id": category_id,
@@ -291,6 +394,8 @@ def main() -> None:
                     "slug": item["slug"] or record["translations"].get(locale, {}).get("slug") or f"kategorija-{item['id']}",
                 }
 
+    attach_category_images(categories)
+
     products = []
     for product_id in sorted(set(sr_by) | set(hu_by)):
         sr = sr_by.get(product_id)
@@ -352,5 +457,18 @@ def main() -> None:
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes) {catalog['counts']}", flush=True)
 
 
+def refresh_saved_images() -> None:
+    catalog = json.loads(OUT.read_text(encoding="utf-8"))
+    categories = {int(category["id"]): category for category in catalog["categories"]}
+    attach_category_images(categories)
+    catalog["categories"] = [categories[key] for key in sorted(categories)]
+    catalog["counts"]["categoryImages"] = sum(1 for category in catalog["categories"] if category.get("imageUrl"))
+    OUT.write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"updated {OUT}", flush=True)
+
+
 if __name__ == "__main__":
-    main()
+    if "--images-only" in sys.argv:
+        refresh_saved_images()
+    else:
+        main()

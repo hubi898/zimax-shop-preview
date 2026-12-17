@@ -97,13 +97,17 @@ try {
   for (const group of chunks(categories, 200)) {
     const params = [];
     const values = group.map((category, index) => {
-      const base = index * 3;
-      params.push(category.id, category.position || 0, category.imageUrl || null);
-      return `($${base + 1}, NULL, $${base + 2}, $${base + 3})`;
+      const base = index * 5;
+      params.push(category.id, category.position || 0, category.imageUrl || null, category.imageWidth || null, category.imageHeight || null);
+      return `($${base + 1}, NULL, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`;
     });
     await client.query(
-      `INSERT INTO categories (id, parent_id, position, image_url) VALUES ${values.join(",")}
-       ON CONFLICT (id) DO UPDATE SET position = EXCLUDED.position, image_url = EXCLUDED.image_url`,
+      `INSERT INTO categories (id, parent_id, position, image_url, image_width, image_height) VALUES ${values.join(",")}
+       ON CONFLICT (id) DO UPDATE SET
+         position = EXCLUDED.position,
+         image_url = EXCLUDED.image_url,
+         image_width = EXCLUDED.image_width,
+         image_height = EXCLUDED.image_height`,
       params,
     );
   }

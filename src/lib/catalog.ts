@@ -46,6 +46,8 @@ export type CategoryNode = {
   parentId: number | null;
   position: number;
   imageUrl: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
   rootId: number;
   children: CategoryNode[];
 };
@@ -164,10 +166,12 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
     parent_id: number | null;
     position: number;
     image_url: string | null;
+    image_width: number | null;
+    image_height: number | null;
     name: string | null;
     slug: string | null;
   }>(
-    `SELECT c.id, c.parent_id, c.position, c.image_url,
+    `SELECT c.id, c.parent_id, c.position, c.image_url, c.image_width, c.image_height,
             COALESCE(t.name, tf.name) AS name,
             COALESCE(t.slug, tf.slug) AS slug
      FROM categories c
@@ -186,6 +190,8 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
       parentId: row.parent_id ? Number(row.parent_id) : null,
       position: Number(row.position),
       imageUrl: row.image_url,
+      imageWidth: row.image_width ? Number(row.image_width) : null,
+      imageHeight: row.image_height ? Number(row.image_height) : null,
       rootId: Number(row.id),
       children: [],
     });

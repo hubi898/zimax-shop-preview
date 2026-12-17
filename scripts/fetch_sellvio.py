@@ -266,7 +266,7 @@ def images_in_html(html: str) -> dict[int, str]:
     return found
 
 
-def save_category_thumb(category_id: int, url: str) -> str:
+def save_category_thumb(category_id: int, url: str) -> tuple[str, int, int]:
     candidates = [url]
     if "_webp.webp" in url:
         candidates.append(url.replace("_webp.webp", "_jpg.png"))
@@ -280,7 +280,7 @@ def save_category_thumb(category_id: int, url: str) -> str:
         if len(data) > 400:
             break
     if len(data) < 400:
-        return ""
+        return "", 0, 0
     image = Image.open(io.BytesIO(data))
     image.thumbnail((480, 480), Image.Resampling.LANCZOS)
     if image.mode not in {"RGB", "RGBA"}:
@@ -288,7 +288,8 @@ def save_category_thumb(category_id: int, url: str) -> str:
     IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     dest = IMAGE_DIR / f"{category_id}.webp"
     image.save(dest, format="WEBP", quality=72, method=4)
-    return f"/categories/{category_id}.webp"
+    width, height = image.size
+    return f"/categories/{category_id}.webp", width, height
 
 
 def attach_category_images(categories: dict[int, dict]) -> int:
@@ -317,11 +318,13 @@ def attach_category_images(categories: dict[int, dict]) -> int:
         record = categories.get(category_id)
         if record is None:
             continue
-        local = save_category_thumb(category_id, url)
+        local, width, height = save_category_thumb(category_id, url)
         if not local:
             record["imageUrl"] = url
             continue
         record["imageUrl"] = local
+        record["imageWidth"] = width
+        record["imageHeight"] = height
         saved += 1
     print(f"category images saved {saved} of {len(categories)} (remote hits {len(remote)})", flush=True)
     return saved

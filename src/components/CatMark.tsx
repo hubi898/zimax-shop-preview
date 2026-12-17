@@ -41,11 +41,18 @@ export function CategoryThumb({
   category,
   size = 28,
 }: {
-  category: Pick<CategoryNode, "id" | "rootId" | "imageUrl">;
+  category: Pick<CategoryNode, "id" | "rootId" | "imageUrl" | "imageWidth" | "imageHeight">;
   size?: number;
 }) {
   if (category.imageUrl) {
-    return <img src={resolveImage({ imageUrl: category.imageUrl })} alt="" />;
+    return (
+      <img
+        src={resolveImage({ imageUrl: category.imageUrl })}
+        alt=""
+        width={category.imageWidth || undefined}
+        height={category.imageHeight || undefined}
+      />
+    );
   }
   return <CatMark id={category.rootId || category.id} size={size} />;
 }

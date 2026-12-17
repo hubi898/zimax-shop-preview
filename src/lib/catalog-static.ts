@@ -31,6 +31,8 @@ type RawCategory = {
   parent_id: number | null;
   position: number;
   imageUrl?: string | null;
+  imageWidth?: number | null;
+  imageHeight?: number | null;
   translations: { sr?: Translation; hu?: Translation };
 };
 
@@ -196,6 +198,8 @@ export async function getCategoryTree(locale: Locale): Promise<CategoryNode[]> {
       parentId: category.parent_id ? Number(category.parent_id) : null,
       position: Number(category.position) || 0,
       imageUrl: category.imageUrl || null,
+      imageWidth: category.imageWidth ? Number(category.imageWidth) : null,
+      imageHeight: category.imageHeight ? Number(category.imageHeight) : null,
       rootId: category.id,
       children: [],
     });

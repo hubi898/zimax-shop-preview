@@ -29,12 +29,35 @@ function CatBranch({
   node,
   locale,
   onNavigate,
+  depth = 0,
 }: {
   node: CategoryNode;
   locale: Locale;
   onNavigate: () => void;
+  depth?: number;
 }) {
   const [open, setOpen] = useState(false);
+  if (depth >= 1) {
+    return (
+      <li className="cat-tree__card">
+        <Link className="cat-tree__photo" href={categoryPath(locale, node.slug, node.id)} onClick={onNavigate}>
+          <CategoryThumb category={node} />
+          <span>{node.name}</span>
+        </Link>
+        {node.children.length > 0 ? (
+          <ul className="cat-tree__subs">
+            {node.children.map((grand) => (
+              <li key={grand.id}>
+                <Link href={categoryPath(locale, grand.slug, grand.id)} onClick={onNavigate}>
+                  {grand.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </li>
+    );
+  }
   return (
     <li>
       <div className="cat-tree__row">
@@ -49,9 +72,9 @@ function CatBranch({
         ) : null}
       </div>
       {open ? (
-        <ul>
+        <ul className="cat-tree__cards">
           {node.children.map((child) => (
-            <CatBranch key={child.id} node={child} locale={locale} onNavigate={onNavigate} />
+            <CatBranch key={child.id} node={child} locale={locale} onNavigate={onNavigate} depth={1} />
           ))}
         </ul>
       ) : null}
@@ -347,9 +370,9 @@ export function Header({
           </ul>
           <div className="mega__subs">
             {activeRoot?.children.map((child) => (
-              <div key={child.id} className="mega__group">
+              <div key={child.id} className="mega__card">
                 <Link href={categoryPath(locale, child.slug, child.id)} onClick={() => setMegaOpen(false)}>
-                  <CategoryThumb category={child} size={36} />
+                  <CategoryThumb category={child} />
                   <span>{child.name}</span>
                 </Link>
                 {child.children.length > 0 ? (
@@ -357,8 +380,7 @@ export function Header({
                     {child.children.map((grand) => (
                       <li key={grand.id}>
                         <Link href={categoryPath(locale, grand.slug, grand.id)} onClick={() => setMegaOpen(false)}>
-                          <CategoryThumb category={grand} size={18} />
-                          <span>{grand.name}</span>
+                          {grand.name}
                         </Link>
                       </li>
                     ))}

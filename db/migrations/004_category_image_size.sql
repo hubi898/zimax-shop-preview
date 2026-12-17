@@ -1,0 +1,2 @@
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS image_width INTEGER;
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS image_height INTEGER;

@@ -216,6 +216,16 @@ export function Header({
 
   return (
     <header className={`header ${compact ? "is-compact" : ""}`} onMouseEnter={() => closeTimer.current && window.clearTimeout(closeTimer.current)} onMouseLeave={scheduleMegaClose}>
+      <div className="info-bar">
+        <div className="info-bar__track">
+          <p>
+            {copy.infoBar} · {copy.infoBar}
+          </p>
+          <p aria-hidden="true">
+            {copy.infoBar} · {copy.infoBar}
+          </p>
+        </div>
+      </div>
       <div className="header__top">
         <div className="wrap header__top-inner">
           <ul className="header__contacts">

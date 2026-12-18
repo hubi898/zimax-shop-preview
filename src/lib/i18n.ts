@@ -134,6 +134,8 @@ export const messages = {
     prevSlide: "Prethodno",
     nextSlide: "Sledeće",
     openMap: "Prikaži na mapi",
+    infoBar:
+      "the website is currently under construction - a weboldal szerkesztés alatt van - vebsajt je trenutno u izradi",
   },
   hu: {
     localeName: "Magyar",
@@ -268,6 +270,8 @@ export const messages = {
     prevSlide: "Előző",
     nextSlide: "Következő",
     openMap: "Megnyitás a térképen",
+    infoBar:
+      "the website is currently under construction - a weboldal szerkesztés alatt van - vebsajt je trenutno u izradi",
   },
 } as const;
 
